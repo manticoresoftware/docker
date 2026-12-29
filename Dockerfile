@@ -6,6 +6,8 @@ ARG DEV
 ARG DAEMON_URL
 ARG DEBIAN_FRONTEND=noninteractive
 
+RUN groupadd -r manticore && useradd -r -g manticore manticore
+
 ENV GOSU_VERSION 1.11
 
 ENV DAEMON_URL ${DAEMON_URL:-"https://repo.manticoresearch.com/repository/manticoresearch_jammy/dists/jammy/main/binary-_ARCH_64/manticore_32.1.3-26112010-9d4cd4df2__ARCH_64.deb"}
@@ -19,7 +21,7 @@ fi
 
 # CVE-2026-109518: disable retries while upgrading the vulnerable APT binary.
 # Ubuntu 24.04 (noble) is fixed in apt 2.8.4ubuntu0.1.
-# CVE-2026-150246 (USN-9867-1): upgrade login and passwd before creating users.
+# CVE-2026-150246 (USN-9867-1): upgrade login and passwd.
 RUN set -eux \
     && apt-get -o Acquire::Retries=0 update \
     && apt-get -o Acquire::Retries=0 install -y --only-upgrade apt \
@@ -30,8 +32,6 @@ RUN set -eux \
         dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 1:4.13+dfsg1-4ubuntu3.4 || exit 1; \
        done \
     && rm -rf /var/lib/apt/lists/*
-
-RUN groupadd -r manticore && useradd -r -g manticore manticore
 
 RUN set -x \
     && if [ "$TARGETPLATFORM" = "linux/arm64" ] ; then export ARCH="arm"; else export ARCH="amd"; fi \
