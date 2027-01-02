@@ -22,14 +22,18 @@ fi
 # CVE-2026-109518: disable retries while upgrading the vulnerable APT binary.
 # Ubuntu 24.04 (noble) is fixed in apt 2.8.4ubuntu0.1.
 # CVE-2026-150246 (USN-9867-1): upgrade login and passwd.
+# CVE-2026-136270 (USN-9730-1): upgrade glibc to at least 2.39-0ubuntu8.13.
 RUN set -eux \
     && apt-get -o Acquire::Retries=0 update \
     && apt-get -o Acquire::Retries=0 install -y --only-upgrade apt \
     && apt_version="$(dpkg-query -W -f='${Version}' apt)" \
     && dpkg --compare-versions "$apt_version" ge 2.8.4ubuntu0.1 \
-    && apt-get install -y --only-upgrade login passwd \
+    && apt-get install -y --only-upgrade login passwd libc6 libc-bin \
     && for package in login passwd; do \
         dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 1:4.13+dfsg1-4ubuntu3.4 || exit 1; \
+       done \
+    && for package in libc6 libc-bin; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 2.39-0ubuntu8.13 || exit 1; \
        done \
     && rm -rf /var/lib/apt/lists/*
 
